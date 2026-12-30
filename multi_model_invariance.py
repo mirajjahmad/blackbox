@@ -204,7 +204,7 @@ def main():
     parser.add_argument("stage", choices=("prepare", "score", "summarize"))
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--model", choices=MODELS)
-    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--pilot", action="store_true")
     args = parser.parse_args()
     if args.stage == "prepare":
