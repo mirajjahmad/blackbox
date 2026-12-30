@@ -1,6 +1,7 @@
 ﻿# Working X thread
 
-Pending answer-format validation before publication.
+On hold. The generated-answer pilot in REPLICATION.md did not reproduce
+the forced-score flips as changes in completed one-digit responses.
 
 1/4
 I tested three small open models on equivalent molecular strings.
