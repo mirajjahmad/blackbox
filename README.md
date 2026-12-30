@@ -174,20 +174,14 @@ The new output directory contains per-fold and pooled scores in `metrics.json`,
 both held-out probabilities and frozen assignments in `paired_oof.csv`, and
 excluded FDA row IDs and original folds in `excluded.csv`.
 
-## Qwen3-4B single-fold pilot
+## Withdrawn Qwen3-4B pilot
 
-The local Windows RTX 5070 pilot used the frozen provisional manifest, fold 3.
-It trained one epoch on 708 rows with 4-bit NF4 QLoRA and thinking disabled.
-Four training rows exceeded the 512-token limit and were omitted. All three
-models were scored on the same 176 held-out drugs (72.16% positive).
-Peak CUDA memory reserved was 5,482 MiB.
+The archived fold 3 script asked about liver injury while training and scoring
+against DICTrank cardiac labels. This invalidates the reported Qwen comparison.
+Exclude this run and adapter from cardiac results. The original local files
+remain under `runs/qwen-fold3` for audit. The fingerprint baseline uses FDA
+cardiac labels directly and is independent of the language model prompt.
 
-| Model | Average precision | AUROC | Brier |
-| --- | ---: | ---: | ---: |
-| Qwen3-4B | 0.7336 | 0.4839 | 0.2790 |
-| Qwen3-4B with LoRA | 0.7319 | 0.5256 | 0.2099 |
-| Morgan fingerprints with logistic regression | 0.8635 | 0.7141 | 0.1906 |
-
-Local run artifacts, including the exact script, settings, predictions, and
-adapter, are archived under the ignored directory `runs/qwen-fold3`. These
-measurements cover one fold of the provisional mapped cohort.
+The replacement protocol uses a cardiac prompt and the original five folds.
+Each fold starts from the same pretrained checkpoint. The input budget is
+1,024 tokens to accommodate long structures without truncation.
