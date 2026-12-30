@@ -14,7 +14,7 @@ import qwen_cv as cv
 CELLS = ("training_canonical", "explicit_canonical", "explicit_random_1")
 MODES = ("frozen", "adapted")
 VALID = {"0", "1"}
-DEST = pilot.DEST / "qwen-cardiac-paired.json"
+DEST = pilot.DEST / "qwen-cardiac-eos-paired.json"
 
 
 def load_pilot():

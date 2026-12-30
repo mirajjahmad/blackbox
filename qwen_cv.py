@@ -20,7 +20,7 @@ ROOT = Path(__file__).parent
 SMOKE = Path(gettempdir()) / "rtx5070-qlora-smoke"
 BASELINE = ROOT / "runs/provisional"
 DATA = ROOT / "data/provisional"
-OUTPUT = ROOT / "runs/qwen-cardiac"
+OUTPUT = ROOT / "runs/qwen-cardiac-eos"
 MODEL = "Qwen/Qwen3-4B"
 REV = "1cfa9a7208912126459214e8b04321603b3df60c"
 SOURCE = dict(revision=REV, cache_dir=SMOKE / "hf-cache", local_files_only=True)
@@ -91,6 +91,9 @@ def validate():
     assert manifest.keys() == oof.keys() == data.keys()
     assert len(data) == audit["dispositions"]["included"] == 888
     tokenizer = AutoTokenizer.from_pretrained(MODEL, **SOURCE)
+    end_id = tokenizer.eos_token_id
+    if tokenizer.encode("<|im_end|>", add_special_tokens=False) != [end_id]:
+        raise ValueError("Unexpected Qwen assistant terminator")
     tokens = [tokenizer.encode(str(label), add_special_tokens=False) for label in range(2)]
     assert all(len(token) == 1 for token in tokens) and tokens[0] != tokens[1]
     by_fold = {fold: [] for fold in FOLDS}
@@ -109,9 +112,10 @@ def validate():
         )
         assert prompt.endswith("<think>\n\n</think>\n\n")
         ids = tokenizer.encode(prompt, add_special_tokens=False)
-        assert len(ids) + 1 <= MAX_TOKENS, (key, len(ids) + 1)
+        assert len(ids) + 2 <= MAX_TOKENS, (key, len(ids) + 2)
         for y, token in enumerate(tokens):
-            assert tokenizer.encode(prompt + str(y), add_special_tokens=False) == ids + token
+            assert tokenizer.encode(prompt + str(y) + tokenizer.eos_token,
+                                    add_special_tokens=False) == ids + token + [end_id]
         by_fold[fold].append((key, int(label), ids, float(oof[key]["probability"])))
     for fold, records in by_fold.items():
         expected = next(row for row in baseline["folds"] if row["fold"] == fold)
@@ -130,6 +134,7 @@ def validate():
             len(r[2]) + 1 for records in by_fold.values() for r in records
         ),
         omitted_n=0, label_ids=[t[0] for t in tokens], thinking=False,
+        end_id=end_id, objective="class_digit_then_assistant_end",
         epochs=1, batch_size=1, learning_rate=0.0002, lora_rank=16, lora_alpha=32,
         targets=["q_proj", "v_proj"], attention="sdpa", optimizer="AdamW8bit",
         quantization="double-quantized NF4 BF16", torch=torch.__version__,
@@ -141,6 +146,14 @@ def validate():
     write_json(OUTPUT / "validation.json", metadata)
     report("validated", **metadata)
     return by_fold, metadata, baseline["pooled"]
+
+
+def answer_loss(model, prompt, targets):
+    # The last prompt position predicts the digit, which then predicts the stop.
+    context = torch.tensor(prompt, device=targets.device)
+    inputs = torch.cat((context, targets[:-1])).unsqueeze(0)
+    logits = model(input_ids=inputs, logits_to_keep=targets.numel()).logits[0]
+    return torch.nn.functional.cross_entropy(logits.float(), targets)
 
 
 def run_fold(fold, train, test, meta):
@@ -184,10 +197,10 @@ def run_fold(fold, train, test, meta):
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = bnb.optim.AdamW8bit(params, lr=0.0002)
     total_loss = 0
-    targets = [torch.tensor([token], device="cuda") for token in token_ids]
+    targets = [torch.tensor([token, meta["end_id"]], device="cuda") for token in token_ids]
     for step, (_, label, ids, _) in enumerate(train, 1):
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            loss = torch.nn.functional.cross_entropy(logits(model, ids)[None], targets[label])
+            loss = answer_loss(model, ids, targets[label])
         loss.backward()
         optimizer.step()
         optimizer.zero_grad(set_to_none=True)
@@ -267,7 +280,8 @@ def main():
         return
 
     fold_metrics = []
-    for fold, test in by_fold.items():
+    for fold in (3, 1, 2, 4, 5):
+        test = by_fold[fold]
         train = [row for other, records in by_fold.items() if other != fold for row in records]
         fold_metrics.append(run_fold(fold, train, test, meta))
         gc.collect()
