@@ -49,3 +49,9 @@ The output directory must be new. It contains:
 - `oof.csv` with one out-of-fold probability of label 1 per ingredient.
 - `metrics.json` with per-fold and pooled average precision, AUROC, Brier score,
   prevalence, and row counts, plus software versions and checksums.
+
+## FDA workbook intake
+
+Run `uv run python intake_dictrank.py --output-dir data/intake`. Pass `--workbook` to use a local copy of the pinned download.
+
+The importer verifies the workbook checksum and exports all source rows, binary labels, and provenance metadata. The binary export is an intermediate artifact. A reviewed ingredient and structure crosswalk is required to produce the baseline CSV.

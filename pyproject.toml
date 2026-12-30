@@ -2,7 +2,12 @@
 name = "organ-toxicity-benchmark"
 version = "0.1.0"
 requires-python = "==3.12.*"
-dependencies = ["numpy>=1.26", "rdkit>=2025.9", "scikit-learn>=1.7,<1.10"]
+dependencies = [
+    "numpy>=1.26",
+    "openpyxl==3.1.5",
+    "rdkit>=2025.9",
+    "scikit-learn>=1.7,<1.10",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]
