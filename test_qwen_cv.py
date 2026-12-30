@@ -1,10 +1,12 @@
+import importlib.util
 import unittest
 
-from qwen_cv import prompt_messages
 
-
+@unittest.skipUnless(importlib.util.find_spec("bitsandbytes"), "requires requirements-qwen.txt")
 class CardiotoxicityPromptTests(unittest.TestCase):
     def test_classifies_fda_cardiotoxicity_from_smiles(self):
+        from qwen_cv import prompt_messages
+
         smiles = "CC(=O)O"
         self.assertEqual(
             prompt_messages(smiles),
