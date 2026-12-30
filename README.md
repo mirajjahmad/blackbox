@@ -55,3 +55,89 @@ The output directory must be new. It contains:
 Run `uv run python intake_dictrank.py --output-dir data/intake`. Pass `--workbook` to use a local copy of the pinned download.
 
 The importer verifies the workbook checksum and exports all source rows, binary labels, and provenance metadata. The binary export is an intermediate artifact. A reviewed ingredient and structure crosswalk is required to produce the baseline CSV.
+
+## Provisional FDA structure crosswalk
+
+Use the pinned [FDA Table S1 workbook](https://www.fda.gov/media/178811/download?attachment=)
+as the label source. Structures and match names come from Srijit Seal et al.,
+*Insights into Drug Cardiotoxicity from Biological and Chemical Data: The First Public
+Classifiers for FDA DICTrank*, [Figshare v1](https://doi.org/10.6084/m9.figshare.24312274.v1).
+Save [DICTrank_binarised.csv.gz](https://ndownloader.figshare.com/files/42691171)
+as `42691171` and [DICTrank_unique_ambiguous_compounds..csv](https://ndownloader.figshare.com/files/42691174)
+as `42691174` in `data/seal`. Save the workbook as `data/dictrank.xlsx`.
+The exporter checks the SHA-256 of all three inputs.
+
+```sh
+uv run --locked --python 3.12 python export_dictrank.py --workbook data/dictrank.xlsx --seal-dir data/seal --output-dir data/provisional
+uv run --locked --python 3.12 python baseline.py data/provisional/provisional.csv runs/provisional
+```
+
+Both commands require new output directories. The export includes a baseline-ready
+`provisional.csv`, a `provenance.jsonl` entry for each FDA row, and an `audit.json`
+summary with source and output checksums. Provenance records the FDA raw row and label,
+both joins, candidate Seal records and source structures, label disagreements, and
+the disposition. Seal concern is used in the disagreement audit. FDA concerns alone
+determine eligibility by label and supply the target.
+
+The join compares Trade Name, Generic/Proper Name(s), and Active Ingredient(s)
+after Unicode NFKC normalization, case folding, and whitespace collapse. Run exact
+matches within the same field and again across any of the three fields. Both
+graphs include all 1,318 FDA rows and all 1,102 Seal rows, including ambiguous
+records. Retain a binary FDA row only if both graphs give the same reciprocal
+one-to-one match and normalized active ingredient fields agree.
+
+To screen for explicit combinations and lists, exclude any of the six name
+cells containing slash, semicolon, plus, ampersand, a line break, a comma
+followed by whitespace, or the standalone words “and” or “with.” This also
+excludes some aliases and presentation lists. An active name must contain a
+letter, have equal counts of opening and closing parentheses, and differ
+from the placeholders listed in the exporter. Require a nonblank,
+whitespace-free standardized SMILES that parses in RDKit as a nonempty,
+single-fragment molecule without wildcard atoms. Its generated standard InChI
+must match the Seal value. Canonicalize the retained SMILES with stereochemistry
+and exclude all eligible rows in any repeated canonical SMILES or InChI group.
+The InChI identifies the provisional structure in the baseline CSV.
+
+A targeted source-row review excluded five additional mappings from this pinned
+workbook. They were polymyxin B sulfate (row 31, one peptide without sulfate),
+the gallium-68 and technetium-99m kits (197 and 235, metal-free ligands),
+ferric ferrocyanide (447, represented by C#N), and pentosan polysulfate sodium
+(595, a finite fragment without sodium). Among retained rows, 115 have FDA
+generic names that differ from their active names. Remaining possible mismatches
+include stripped counterions or hydrates (row 12, cabotegravir sodium), and
+formulation labels attached to a single chemical component (row 207,
+Vaprisol Dextrose in Plastic Container). The exact-name and structure checks can
+also miss brands with implicit combinations, ingredient mixtures, and erroneous
+single-molecule assignments shared across sources. The crosswalk is provisional.
+
+### Pilot results
+
+The staged exact-join audit reproduced row by row. Same-field matching yielded
+1,045 candidates, 111 shared matches, 4 multiple matches, and 158 unmatched rows.
+Any-field matching yielded 1,039 candidates, 123 shared matches, 4 multiple
+matches, and 152 unmatched rows. The two audits found 13 and 17 disagreement
+edges respectively, each on a distinct FDA row.
+
+The exporter retained 888 rows (243 Most, 399 Less, 246 No) and excluded 430.
+The first applicable exclusion was ambiguous FDA concern (107), unmatched (137),
+shared match (107), multiple matches (3), cross-field conflict (6), unresolved
+active name (22), possible combination or name list (22), invalid structure (21),
+or a reviewed identity mismatch (5).
+
+The baseline formed 827 groups with a maximum group size of 5. At the 0.70
+threshold and seed 42, every fold held both classes. The split audit found zero
+shared standardized parents and zero threshold violations among 315,416
+cross-fold pairs. Maximum cross-fold Tanimoto was 0.69697.
+
+| Fold | Positive | Negative | Average precision | AUROC | Brier |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 128 | 50 | 0.8550 | 0.7492 | 0.1636 |
+| 2 | 129 | 49 | 0.8684 | 0.7061 | 0.2032 |
+| 3 | 127 | 49 | 0.8635 | 0.7141 | 0.1906 |
+| 4 | 129 | 49 | 0.8703 | 0.7193 | 0.1920 |
+| 5 | 129 | 49 | 0.8494 | 0.7309 | 0.1774 |
+| Pooled | 642 | 246 | 0.8570 | 0.7225 | 0.1854 |
+
+Pooled positive prevalence was 0.7230. See
+`runs/provisional/manifest.csv`, `runs/provisional/oof.csv`, and
+`runs/provisional/metrics.json` for the split, predictions, and full metrics.
