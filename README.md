@@ -173,3 +173,21 @@ structure assignment errors possible. The retained links remain provisional.
 The new output directory contains per-fold and pooled scores in `metrics.json`,
 both held-out probabilities and frozen assignments in `paired_oof.csv`, and
 excluded FDA row IDs and original folds in `excluded.csv`.
+
+## Qwen3-4B single-fold pilot
+
+The local Windows RTX 5070 pilot used the frozen provisional manifest, fold 3.
+It trained one epoch on 708 rows with 4-bit NF4 QLoRA and thinking disabled.
+Four training rows exceeded the 512-token limit and were omitted. All three
+models were scored on the same 176 held-out drugs (72.16% positive).
+Peak CUDA memory reserved was 5,482 MiB.
+
+| Model | Average precision | AUROC | Brier |
+| --- | ---: | ---: | ---: |
+| Qwen3-4B | 0.7336 | 0.4839 | 0.2790 |
+| Qwen3-4B with LoRA | 0.7319 | 0.5256 | 0.2099 |
+| Morgan fingerprints with logistic regression | 0.8635 | 0.7141 | 0.1906 |
+
+Local run artifacts, including the exact script, settings, predictions, and
+adapter, are archived under the ignored directory `runs/qwen-fold3`. These
+measurements cover one fold of the provisional mapped cohort.
