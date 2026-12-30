@@ -21,6 +21,7 @@ VIEWS = {
     "name": "drug generic name",
     "random_smiles": "SMILES",
     "descriptors": "molecular descriptors",
+    "canonical_control": "SMILES",
 }
 
 
@@ -126,7 +127,7 @@ def prepare(output):
         mol = Chem.MolFromSmiles(canonical)
         assert mol is not None and Chem.MolToSmiles(mol, isomericSmiles=True) == canonical
         views = dict(zip(VIEWS, (generic_name(fda), randomized_smiles(mol, key, canonical),
-                                 descriptor_block(mol)), strict=True))
+                                 descriptor_block(mol), (canonical, None)), strict=True))
         records.append(dict(ingredient_id=key, label=int(row["label"]), fold=int(base["fold"]),
                             fda_row_id=fda["row_id"], canonical=canonical,
                             base_p1=float(base["base_p1"]),
