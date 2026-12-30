@@ -185,3 +185,24 @@ cardiac labels directly and is independent of the language model prompt.
 The replacement protocol uses a cardiac prompt and the original five folds.
 Each fold starts from the same pretrained checkpoint. The input budget is
 1,024 tokens to accommodate long structures without truncation.
+
+## Corrected five-fold cardiac results
+
+Each fold started from Qwen3-4B with thinking disabled. The corrected prompt
+asks for FDA drug-induced cardiotoxicity concern from canonical SMILES.
+All 888 provisional records received one held-out prediction per method.
+The longest prompt with label was 975 tokens. No inputs were truncated.
+
+| Method | Average precision | AUROC | Brier |
+| --- | ---: | ---: | ---: |
+| Fingerprint logistic regression | 0.8570 | 0.7225 | 0.1854 |
+| Qwen3-4B | 0.7142 | 0.4833 | 0.2682 |
+| Qwen3-4B with QLoRA | 0.7369 | 0.5239 | 0.2027 |
+| Training-fold prevalence | 0.7217 | 0.4971 | 0.2003 |
+
+Scores pool held-out predictions across folds. The prevalence control assigns
+every test record the fraction of positives in its four training folds.
+The control is constant within each fold. Its pooled AUROC can differ from
+0.5 because the training fractions vary slightly. Lower Brier is better.
+The results apply to provisional FDA label mappings and a single training seed.
+Local predictions and prompt metadata are under `runs/qwen-cardiac`.
