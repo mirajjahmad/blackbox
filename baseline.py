@@ -143,6 +143,21 @@ def write_csv(path, fields, rows):
         writer.writerows(rows)
 
 
+def fit_oof(ingredients, labels, folds):
+    generator = fingerprint_generator(True)
+    features = np.stack([generator.GetFingerprintAsNumPy(row.molecule) for row in ingredients])
+    probabilities = np.empty(len(labels))
+    for fold in range(1, FOLDS + 1):
+        held_out = folds == fold
+        model = LogisticRegression(C=1, max_iter=2000, solver="lbfgs", random_state=SEED)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", ConvergenceWarning)
+            model.fit(features[~held_out], labels[~held_out])
+        probabilities[held_out] = model.predict_proba(features[held_out])[:, 1]
+    return probabilities
+
+
+
 def run(input_path, output_dir):
     raw = input_path.read_bytes()
     ingredients = read_ingredients(io.StringIO(raw.decode("utf-8-sig"), newline=""))
@@ -153,18 +168,11 @@ def run(input_path, output_dir):
     folds = split_labels(labels, groups)
     audit_split(labels, folds, parent_keys, fingerprints)
 
-    generator = fingerprint_generator(True)
-    features = np.stack([generator.GetFingerprintAsNumPy(row.molecule) for row in ingredients])
-    probabilities = np.empty(len(labels))
-    fold_metrics = []
-    for fold in range(1, FOLDS + 1):
-        held_out = folds == fold
-        model = LogisticRegression(C=1, max_iter=2000, solver="lbfgs", random_state=SEED)
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", ConvergenceWarning)
-            model.fit(features[~held_out], labels[~held_out])
-        probabilities[held_out] = model.predict_proba(features[held_out])[:, 1]
-        fold_metrics.append({"fold": fold, **metrics(labels[held_out], probabilities[held_out])})
+    probabilities = fit_oof(ingredients, labels, folds)
+    fold_metrics = [
+        {"fold": fold, **metrics(labels[folds == fold], probabilities[folds == fold])}
+        for fold in range(1, FOLDS + 1)
+    ]
 
     output_dir.mkdir(parents=True, exist_ok=False)
     write_csv(output_dir / "manifest.csv", ["ingredient_id", "label", "group_id", "fold"],

@@ -141,3 +141,35 @@ cross-fold pairs. Maximum cross-fold Tanimoto was 0.69697.
 Pooled positive prevalence was 0.7230. See
 `runs/provisional/manifest.csv`, `runs/provisional/oof.csv`, and
 `runs/provisional/metrics.json` for the split, predictions, and full metrics.
+
+### Sensitivity to differing FDA generic and active names
+
+```sh
+uv run --locked --python 3.12 python sensitivity_dictrank.py data/provisional runs/provisional runs/provisional-name-sensitivity
+```
+
+The command uses the row-level `FDA generic differs from active` provenance
+flag and verifies it against the exporter's normalized name comparison. It
+found 151 flagged FDA rows, including 115 in the 888-row baseline cohort.
+Removing those 115 (75 positive, 40 negative) left 773 rows (567 positive,
+206 negative, prevalence 0.7335). The run preserves all retained rows' original
+fold and group IDs. Each refit uses the same Morgan logistic regression and
+trains only on retained rows in the other four folds. Every fold retained both
+classes, with zero cross-fold shared standardized parents and zero cross-fold
+Tanimoto pairs at or above 0.70.
+
+| Evaluation | Rows | Average precision | AUROC | Brier |
+| --- | ---: | ---: | ---: | ---: |
+| Original baseline, all rows | 888 | 0.8570 | 0.7225 | 0.1854 |
+| Original out-of-fold predictions, retained rows | 773 | 0.8712 | 0.7350 | 0.1763 |
+| Sensitivity refit, same retained rows | 773 | 0.8694 | 0.7227 | 0.1810 |
+
+The paired comparison holds the evaluation rows and folds fixed. Removing the
+flagged training rows changes training size, class mix, and chemical composition
+together, so the score differences cannot isolate a causal effect of mapping
+errors. Matching generic and active names also leaves formulation, mixture, and
+structure assignment errors possible. The retained links remain provisional.
+
+The new output directory contains per-fold and pooled scores in `metrics.json`,
+both held-out probabilities and frozen assignments in `paired_oof.csv`, and
+excluded FDA row IDs and original folds in `excluded.csv`.
