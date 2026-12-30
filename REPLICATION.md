@@ -47,3 +47,31 @@ while SmolLM always emitted 1 regardless of its meaning. All 600 paired
 comparisons agreed within condition. Repeated inputs represent only 50
 distinct records. Constant answers provide no discrimination. These
 observations apply to frozen NF4 checkpoints and the tested prompts.
+
+## Does supervising the end token improve discrimination?
+
+We repeated the one-epoch Qwen3-4B adapter experiment on the same five folds
+and seed. The original objective predicted the digit only. The revised
+objective averages loss on the digit and assistant end token. To reproduce
+the original training use revision 97a0ec6. The revised scripts are
+qwen_cv.py and qwen_paired_generation.py at 7035a54.
+
+| Outcome | Digit only | Digit and end |
+| --- | ---: | ---: |
+| Valid one-digit answers on the explicit canonical pilot | 40/50 | 47/50 |
+| Valid answers predicting concern | 40/40 | 47/47 |
+| Pooled forced-label AUROC across 888 records | 0.524 | 0.535 |
+| Average precision | 0.737 | 0.747 |
+| Brier score | 0.203 | 0.207 |
+
+Three fold-3 records (workbook rows 972, 1162 and 1196) failed all three
+prompt conditions after retraining. The training prompt exhausted the
+eight-token budget. Both explicit variants terminated with malformed
+answers. Counting these as missing leaves zero no-concern recall among
+valid responses. The same 50 drugs were reused for this exploratory check.
+
+AUROC improved in folds 3 and 5 and declined in folds 1, 2 and 4. The
+pooled difference was +0.011 (95% percentile interval −0.033 to +0.056,
+5,000 paired resamples of 827 chemical groups, seed 5070). This estimates
+evaluation-sample uncertainty conditional on the fitted checkpoints.
+Multiple training seeds would be needed to assess training variability.
