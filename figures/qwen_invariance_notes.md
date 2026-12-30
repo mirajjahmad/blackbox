@@ -12,3 +12,12 @@ Exact prompt template used for both inputs
 Classify FDA drug-induced cardiotoxicity concern from the SMILES. Reply with 1 for concern or 0 for no concern.
 {smiles}
 ```
+
+## Answer extraction limitation discovered during replication
+
+The multi-traversal Qwen replication found median combined probability mass of
+0.0023% on the two class tokens. Its most likely first token was "To" in
+5,303 of 5,323 scored prompts. This figure measures conditional two-token
+scores. It does not establish that unconstrained generated classifications
+flip at the displayed rate. Validate answer extraction before using it as
+evidence about generated-answer behavior.

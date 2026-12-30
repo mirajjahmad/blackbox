@@ -1,29 +1,27 @@
 ﻿# Working X thread
 
-Pending multi-model and repeated-traversal replication.
+Pending answer-format validation before publication.
 
 1/4
-I gave Qwen3-4B the same molecules written two equivalent ways.
+I tested three small open models on equivalent molecular strings.
 
-On 888 provisional FDA DICTrank records, 32.2% of normalized class scores crossed the 0.5 threshold. Same cardiac concern prompt. Same molecular structures.
+A forced 0/1 readout looked unstable for Qwen3-4B. Across five equivalent SMILES per drug, 68.9% of molecules had at least one strict threshold crossing.
 
-This run used NF4 with thinking disabled.
+Then I checked the full token distribution.
 
 2/4
-RDKit verified that every SMILES pair encoded the same structure.
+For Qwen, the median combined probability of the two answer tokens was only 0.0023%.
 
-Scores shifted by 0.260 on average. The figure highlights a representative crossing, selected closest to the median change among strict flips.
+Its most likely first token was "To" in 5,303 of 5,323 scored prompts.
 
-Exact 0.5 ties are excluded from the flip count.
+The large flip rate describes conditional scores between two tokens. Generated-answer behavior needs a separate test.
 
 3/4
-Drug names also ranked FDA concern labels better than SMILES.
+Across 885 matched drugs, mean flip frequencies were 36.1% for Qwen, 11.2% for Phi-3.5-mini, and 0% for SmolLM2-1.7B.
 
-But a trained logistic regression using just name endings reached 0.609 AUROC, close to frozen Qwen's 0.613 on full names.
-
-This leaves several possible explanations for the name advantage.
+SmolLM selected concern on every canonical input. Zero flips alone tells us little about predictive quality.
 
 4/4
-These are model class scores for retrospective FDA label categories. Structure mappings remain provisional.
+All three canonical AUROCs were near chance. Names gave stronger rankings in these runs.
 
-The next checks use multiple equivalent strings per drug and two additional model families. Results and reproducible code will accompany the final post.
+Equivalent structures are a useful stress test, and answer extraction needs its own validation. These experiments used NF4 checkpoints and provisional FDA mappings.
