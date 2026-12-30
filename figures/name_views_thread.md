@@ -1,29 +1,37 @@
-1/4
+1/5
 
-I thought three language models ranked drugs better by name than by molecular structure.
+What’s more useful to an LLM trying to flag cardiac safety concerns — a drug’s name or its chemical structure?
 
-Then I changed how I measured it.
+I tested Qwen3-4B, Phi-3.5-mini and SmolLM2-1.7B on FDA DICTrank.
 
-On 888 FDA DICTrank records, the apparent advantage went three ways. Names led for Qwen, structures led for Phi, and SmolLM was close to even.
+All three initially ranked drugs better by name. Then I checked how I was scoring them.
 
-2/4
+2/5
 
-My first test compared the odds of the next token being 0 or 1. Qwen usually wanted to start with “To.”
+I asked for 1 if a drug raised concern and 0 otherwise, then compared the probabilities of those two tokens.
 
-So I froze each model and trained a simple classifier on its internal representation of either a generic name or a molecular string (SMILES).
+On 5,303 of 5,323 structure prompts, Qwen’s most likely first token was “To”. Comparing 0 and 1 told me little about how it would actually answer.
 
-3/4
+3/5
 
-I kept chemically similar drugs together across five folds. Name vs. SMILES AUROC on 888 provisional FDA DICTrank records:
+I tried a second test. I kept each model’s weights fixed and trained a classifier on its embeddings of drug names or SMILES (molecular structures written as text).
 
-Qwen 0.675 vs 0.629
-Phi 0.583 vs 0.634
-SmolLM 0.614 vs 0.621
+I used the same 888 drugs for both inputs and kept similar structures together in five-fold cross-validation.
 
-All three 95% intervals for the difference included zero.
+4/5
 
-4/4
+AUROC by input, generic name vs. SMILES (0.50 = chance)
 
-Did names help more for drugs mentioned often in PubMed? I found no consistent pattern across models.
+Qwen3-4B: 0.675 vs. 0.629
+Phi-3.5-mini: 0.583 vs. 0.634
+SmolLM2: 0.614 vs. 0.621
 
-For drug discovery, I’d report the input and scoring method alongside every number. Whether these results transfer to new compounds is still open.
+The name advantage varied by model. All three 95% confidence intervals for the difference included zero.
+
+5/5
+
+Why does this matter for drug discovery?
+
+Early in discovery, you can have a molecular structure long before you have a generic name.
+
+For screening new compounds, I’d want to see performance on unfamiliar structures. This retrospective test leaves that question open.
