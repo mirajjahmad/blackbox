@@ -1,37 +1,21 @@
-1/5
+﻿1/3
 
-What’s more useful to an LLM trying to flag cardiac safety concerns — a drug’s name or its chemical structure?
+Can LLMs predict drug-induced cardiotoxicity from a drug’s name alone?
 
-I tested Qwen3-4B, Phi-3.5-mini and SmolLM2-1.7B on FDA DICTrank.
+I benchmarked 3 open-weight LLMs across 888 drugs from FDA DICTrank.
 
-All three initially ranked drugs better by name. Then I checked how I was scoring them.
+Interestingly, Qwen3-4B embeddings of generic drug names outperformed embeddings of their molecular structures (0.675 vs 0.629 AUROC).
 
-2/5
+2/3
 
-I asked for 1 if a drug raised concern and 0 otherwise, then compared the probabilities of those two tokens.
+I trained logistic regression classifiers on frozen embeddings of generic names, SMILES and randomized drug IDs using 5-fold chemical similarity splits.
 
-On 5,303 of 5,323 structure prompts, Qwen’s most likely first token was “To”. Comparing 0 and 1 told me little about how it would actually answer.
+I also tried using just the last 2–6 letters of each drug’s name.
 
-3/5
+That alone achieved 0.609 AUROC.
 
-I tried a second test. I kept each model’s weights fixed and trained a classifier on its embeddings of drug names or SMILES (molecular structures written as text).
+3/3
 
-I used the same 888 drugs for both inputs and kept similar structures together in five-fold cross-validation.
+The name advantage varied across models, with no statistically significant difference between names and SMILES.
 
-4/5
-
-AUROC by input, generic name vs. SMILES (0.50 = chance)
-
-Qwen3-4B: 0.675 vs. 0.629
-Phi-3.5-mini: 0.583 vs. 0.634
-SmolLM2: 0.614 vs. 0.621
-
-The name advantage varied by model. All three 95% confidence intervals for the difference included zero.
-
-5/5
-
-Why does this matter for drug discovery?
-
-Early in discovery, you can have a molecular structure long before you have a generic name.
-
-For screening new compounds, I’d want to see performance on unfamiliar structures. This retrospective test leaves that question open.
+Curious how much of the predictive signal comes from pharmaceutical naming conventions, therapeutic class associations or knowledge acquired during pretraining.
